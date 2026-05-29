@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI Chat — Experience intelligent conversations powered by Gemma 1B and Ollama. Private, fast, and completely local AI chat.">
+  <meta name="theme-color" content="#0a0a10">
+  <title>AI Chat — Intelligent Local AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a10; --surface: #12121e; --surface-glass: rgba(255,255,255,0.03);
+      --border: #1e1e30; --text: #e4e4ed; --text-muted: #6b6b80;
+      --accent: #7c5bf5; --accent-light: #a78bfa;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    #three-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem; text-align: center; }
+    .hero::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 200px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; z-index: 0; }
+    .hero-content { position: relative; z-index: 1; max-width: 720px; }
+    .badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em; color: var(--accent-light); background: rgba(124,91,245,0.08); border: 1px solid rgba(124,91,245,0.2); backdrop-filter: blur(12px); margin-bottom: 2rem; opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease forwards; animation-delay: 0.3s; }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse-dot 2s ease-in-out infinite; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; box-shadow: 0 0 16px var(--accent); } }
+    .hero-title { font-size: clamp(3rem,8vw,5.5rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; margin-bottom: 1.5rem; background: linear-gradient(135deg, #fff 0%, var(--accent) 40%, var(--accent-light) 70%, #fff 100%); background-size: 200% 200%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fadeInUp 0.8s ease forwards, gradient-shift 8s ease-in-out infinite; animation-delay: 0.5s, 0s; opacity: 0; transform: translateY(20px); }
+    @keyframes gradient-shift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .hero-subtitle { font-size: clamp(1rem,2.5vw,1.25rem); font-weight: 300; line-height: 1.7; color: var(--text-muted); max-width: 540px; margin: 0 auto 2.5rem; opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease forwards; animation-delay: 0.7s; }
+    .cta-button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.9rem 2.2rem; font-size: 1rem; font-weight: 600; font-family: 'Inter', sans-serif; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border: none; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 24px rgba(124,91,245,0.25); opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease forwards; animation-delay: 0.9s; position: relative; overflow: hidden; }
+    .cta-button::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(135deg, var(--accent-light), var(--accent)); opacity: 0; transition: opacity 0.3s ease; }
+    .cta-button:hover { box-shadow: 0 8px 40px rgba(124,91,245,0.45); transform: translateY(-2px); }
+    .cta-button:hover::before { opacity: 1; }
+    .cta-button:active { transform: scale(0.97); }
+    .cta-button span { position: relative; z-index: 1; }
+    .cta-arrow { transition: transform 0.3s ease; position: relative; z-index: 1; }
+    .cta-button:hover .cta-arrow { transform: translateX(4px); }
+    .scroll-indicator { position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; opacity: 0; animation: fadeInUp 0.8s ease forwards; animation-delay: 1.4s; }
+    .scroll-indicator span { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); }
+    .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--accent), transparent); animation: scroll-pulse 2s ease-in-out infinite; }
+    @keyframes scroll-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+    .features { position: relative; z-index: 1; padding: 6rem 2rem 8rem; max-width: 1100px; margin: 0 auto; }
+    .features-header { text-align: center; margin-bottom: 4rem; }
+    .features-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; opacity: 0; transform: translateY(20px); }
+    .features-label.visible { animation: fadeInUp 0.6s ease forwards; }
+    .features-title { font-size: clamp(1.8rem,4vw,2.5rem); font-weight: 700; letter-spacing: -0.02em; opacity: 0; transform: translateY(20px); }
+    .features-title.visible { animation: fadeInUp 0.6s ease forwards; animation-delay: 0.15s; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .feature-card { background: var(--surface-glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 20px; padding: 2.2rem; transition: all 0.3s ease; opacity: 0; transform: translateY(30px); position: relative; overflow: hidden; }
+    .feature-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(124,91,245,0.3), transparent); opacity: 0; transition: opacity 0.3s ease; }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card.visible { animation: fadeInUp 0.7s ease forwards; }
+    .feature-card:nth-child(2).visible { animation-delay: 0.15s; }
+    .feature-card:nth-child(3).visible { animation-delay: 0.3s; }
+    .feature-card:hover { transform: translateY(-8px); border-color: rgba(124,91,245,0.2); box-shadow: 0 20px 60px rgba(0,0,0,0.3); background: rgba(255,255,255,0.05); }
+    .feature-icon { font-size: 2rem; margin-bottom: 1.2rem; display: inline-block; }
+    .feature-card-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.7rem; }
+    .feature-card-desc { font-size: 0.92rem; font-weight: 300; line-height: 1.65; color: var(--text-muted); }
+    .footer { position: relative; z-index: 1; text-align: center; padding: 3rem 2rem; border-top: 1px solid var(--border); }
+    .footer p { font-size: 0.85rem; color: var(--text-muted); }
+    .footer-dot { display: inline-block; margin: 0 0.5rem; opacity: 0.3; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 768px) { .features-grid { grid-template-columns: 1fr; } .scroll-indicator { display: none; } .feature-card { padding: 1.8rem; } }
+    ::selection { background: rgba(124,91,245,0.3); color: #fff; }
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 3rem 2.5rem 2.5rem; width: 90%; max-width: 400px; text-align: center; position: relative; transform: translateY(20px) scale(0.97); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 24px 80px rgba(0,0,0,0.4); }
+    .modal-overlay.open .modal-card { transform: translateY(0) scale(1); }
+    .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: all 0.2s; line-height: 1; }
+    .modal-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    .modal-icon { margin-bottom: 1.5rem; }
+    .modal-icon-inner { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #fff; box-shadow: 0 8px 32px rgba(124,91,245,0.3); }
+    .modal-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .modal-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; }
+    .modal-input { width: 100%; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; margin-bottom: 12px; }
+    .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,91,245,0.2); }
+    .modal-input::placeholder { color: var(--text-muted); }
+    .modal-error { font-size: 0.8rem; color: #f87171; min-height: 20px; margin-bottom: 8px; }
+    .modal-submit { width: 100%; padding: 14px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: #fff; font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.3s; box-shadow: 0 4px 24px rgba(124,91,245,0.25); }
+    .modal-submit:hover { box-shadow: 0 8px 40px rgba(124,91,245,0.4); transform: translateY(-1px); }
+    .modal-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .modal-footer-text { font-size: 0.75rem; color: var(--text-muted); margin-top: 1.5rem; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <canvas id="three-canvas"></canvas>
+
+  <section class="hero">
+    <div class="hero-content">
+      <div class="badge"><span class="badge-dot"></span> Powered by Gemma 1B · Ollama</div>
+      <h1 class="hero-title">AI Chat</h1>
+      <p class="hero-subtitle">Experience intelligent conversations powered by local AI. Private, fast, and completely yours.</p>
+      <button class="cta-button" onclick="openLoginModal()"><span>Get Started</span><span class="cta-arrow">→</span></button>
+    </div>
+    <div class="scroll-indicator"><span>Scroll</span><div class="scroll-line"></div></div>
+  </section>
+
+  <section class="features">
+    <div class="features-header">
+      <p class="features-label" data-animate>Features</p>
+      <h2 class="features-title" data-animate>Everything you need, nothing you don't.</h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card" data-animate><div class="feature-icon">🔒</div><h3 class="feature-card-title">Private &amp; Local</h3><p class="feature-card-desc">Your conversations never leave your machine. Fully self-hosted with Ollama.</p></div>
+      <div class="feature-card" data-animate><div class="feature-icon">⚡</div><h3 class="feature-card-title">Lightning Fast</h3><p class="feature-card-desc">Gemma 1B delivers instant responses with minimal resource usage.</p></div>
+      <div class="feature-card" data-animate><div class="feature-icon">💬</div><h3 class="feature-card-title">Chat History</h3><p class="feature-card-desc">All your conversations are saved and searchable. Pick up where you left off.</p></div>
+    </div>
+  </section>
+
+  <footer class="footer"><p>Built with Gemma <span class="footer-dot">·</span> Ollama <span class="footer-dot">·</span> Flask</p></footer>
+
+  <!-- Guest Login Modal -->
+  <div class="modal-overlay" id="login-modal">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeLoginModal()">&times;</button>
+      <div class="modal-icon"><div class="modal-icon-inner">G</div></div>
+      <h2 class="modal-title">Welcome to AI Chat</h2>
+      <p class="modal-desc">Enter your name to get started. No account needed.</p>
+      <form onsubmit="handleGuestLogin(event)">
+        <input type="text" id="guest-name" class="modal-input" placeholder="Your name" maxlength="50" required />
+        <div class="modal-error" id="login-error"></div>
+        <button type="submit" class="modal-submit" id="login-submit-btn"><span>Continue</span><span class="cta-arrow">→</span></button>
+      </form>
+      <p class="modal-footer-text">Your data stays local. No tracking.</p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Auto-redirect if already authenticated
+    (async function() { try { const r = await fetch('/api/auth/me'); const d = await r.json(); if (d.user) window.location.href = '/chat'; } catch {} })();
+
+    // Guest Login Modal
+    function openLoginModal() { document.getElementById('login-modal').classList.add('open'); setTimeout(() => document.getElementById('guest-name').focus(), 350); }
+    function closeLoginModal() { document.getElementById('login-modal').classList.remove('open'); }
+    document.getElementById('login-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeLoginModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoginModal(); });
+
+    async function handleGuestLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById('guest-name').value.trim();
+      const err = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit-btn');
+      if (!name) { err.textContent = 'Please enter your name.'; return; }
+      err.textContent = ''; btn.disabled = true; btn.querySelector('span').textContent = 'Signing in…';
+      try {
+        const res = await fetch('/api/auth/guest', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name }) });
+        const data = await res.json();
+        if (res.ok && data.status === 'ok') { window.location.href = '/chat'; }
+        else { err.textContent = data.error || 'Something went wrong.'; btn.disabled = false; btn.querySelector('span').textContent = 'Continue'; }
+      } catch { err.textContent = 'Network error.'; btn.disabled = false; btn.querySelector('span').textContent = 'Continue'; }
+    }
+
+    // Three.js Particle Neural Network
+    (function () {
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 5;
+      const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+      document.addEventListener('mousemove', e => { mouse.tx = (e.clientX/window.innerWidth)*2-1; mouse.ty = -(e.clientY/window.innerHeight)*2+1; });
+      const mob = window.innerWidth < 768, N = mob ? 350 : 800, CD = mob ? 0.6 : 0.55;
+      const pos = new Float32Array(N*3), col = new Float32Array(N*3), base = new Float32Array(N*3), vel = new Float32Array(N*3);
+      const cA = new THREE.Color(0x7c5bf5), cB = new THREE.Color(0xa78bfa);
+      for (let i = 0; i < N; i++) {
+        const phi = Math.acos(1-2*(i+0.5)/N), theta = Math.PI*(1+Math.sqrt(5))*(i+0.5), r = 1.8+(Math.random()-0.5)*0.4;
+        const x = r*Math.sin(phi)*Math.cos(theta), y = r*Math.sin(phi)*Math.sin(theta), z = r*Math.cos(phi), idx = i*3;
+        pos[idx]=x; pos[idx+1]=y; pos[idx+2]=z; base[idx]=x; base[idx+1]=y; base[idx+2]=z;
+        vel[idx]=(Math.random()-0.5)*0.003; vel[idx+1]=(Math.random()-0.5)*0.003; vel[idx+2]=(Math.random()-0.5)*0.003;
+        const m = Math.random(), c = new THREE.Color().lerpColors(cA, cB, m); col[idx]=c.r; col[idx+1]=c.g; col[idx+2]=c.b;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const pMat = new THREE.PointsMaterial({ size: mob?0.025:0.02, vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+      const pts = new THREE.Points(pGeo, pMat); scene.add(pts);
+      const MC = mob ? 600 : 1500, lPos = new Float32Array(MC*6), lCol = new Float32Array(MC*6);
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3));
+      lGeo.setAttribute('color', new THREE.BufferAttribute(lCol, 3)); lGeo.setDrawRange(0, 0);
+      const lMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false });
+      const lns = new THREE.LineSegments(lGeo, lMat); scene.add(lns);
+      const gMat = new THREE.MeshBasicMaterial({ color: 0x7c5bf5, transparent: true, opacity: 0.015, side: THREE.BackSide });
+      const gMesh = new THREE.Mesh(new THREE.SphereGeometry(1.2,32,32), gMat); scene.add(gMesh);
+      window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        mouse.x += (mouse.tx-mouse.x)*0.05; mouse.y += (mouse.ty-mouse.y)*0.05;
+        pts.rotation.y = t*0.08+mouse.x*0.3; pts.rotation.x = mouse.y*0.2;
+        lns.rotation.y = pts.rotation.y; lns.rotation.x = pts.rotation.x; gMesh.rotation.y = pts.rotation.y;
+        const pa = pGeo.attributes.position.array;
+        for (let i=0;i<N;i++) { const d=i*3; pa[d]=base[d]+Math.sin(t*0.5+i*0.1)*vel[d]*10; pa[d+1]=base[d+1]+Math.cos(t*0.4+i*0.15)*vel[d+1]*10; pa[d+2]=base[d+2]+Math.sin(t*0.3+i*0.12)*vel[d+2]*10; }
+        pGeo.attributes.position.needsUpdate = true;
+        let li=0; const lp=lGeo.attributes.position.array, lc=lGeo.attributes.color.array;
+        for (let i=0;i<N&&li<MC;i++) { const ix=pa[i*3],iy=pa[i*3+1],iz=pa[i*3+2];
+          for (let j=i+1;j<N&&li<MC;j++) { const dx=ix-pa[j*3],dy=iy-pa[j*3+1],dz=iz-pa[j*3+2],dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if(dist<CD){const a=1-dist/CD,ci=li*6;lp[ci]=ix;lp[ci+1]=iy;lp[ci+2]=iz;lp[ci+3]=pa[j*3];lp[ci+4]=pa[j*3+1];lp[ci+5]=pa[j*3+2];const r=0.486*a,g=0.357*a,b=0.96*a;lc[ci]=r;lc[ci+1]=g;lc[ci+2]=b;lc[ci+3]=r;lc[ci+4]=g;lc[ci+5]=b;li++;}}}
+        lGeo.setDrawRange(0, li*2); lGeo.attributes.position.needsUpdate=true; lGeo.attributes.color.needsUpdate=true;
+        gMat.opacity = 0.012+Math.sin(t*0.8)*0.005; renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    // Scroll Animations
+    (function () {
+      const obs = new IntersectionObserver((entries) => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } }); }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+      document.querySelectorAll('[data-animate]').forEach(el => obs.observe(el));
+    })();
+  </script>
+</body>
+</html>
